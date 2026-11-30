@@ -18,10 +18,12 @@ An interactive Excel dashboard developed as a student data analytics project to 
 
 Netflix wants to understand what type of movie to produce next, which actors and directors to consider, and when to release it. The objective of this project is to analyze historical movie budgets and box office performance to identify:
 
-- Top-performing actors and directors by box office revenue.
-- Movies with the highest return on investment (ROI).
-- Best-performing movie genres.
-- Seasonal patterns in box office revenue.
+- The best-performing actors.
+- The top movies based on box office metrics.
+- Director performance.
+- Genre trends.
+- Seasonal patterns in movie performance.
+- Any additional insights that can guide future production decisions.
 
 This is an educational business case, not an official Netflix project.
 
@@ -36,7 +38,7 @@ The course-provided dataset, `Movies_Data_Homework.xlsx`, contains four workshee
 | Directors | Director IDs and names |
 | Actors | Actor IDs and names |
 
-[Original movie dataset (course example)](https://github.com/user-attachments/files/23571325/Movies_Data_Homework.xlsx)
+[Original movie dataset (course example)](https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Data_Raw.xlsx)
 
 ## Tools
 
@@ -59,32 +61,60 @@ The course-provided dataset, `Movies_Data_Homework.xlsx`, contains four workshee
 
 The dashboard includes seasonal revenue trends, genre performance, top five actors and directors by total box office revenue, top five movies by ROI, and top five primary genres by revenue. A release-date timeline and genre slicer support interactive exploration.
 
-![Netflix Movie Performance Dashboard](dashboard.webp)
+![Netflix Movie Performance Dashboard](https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Dashboard.png)
+<img width="820" height="623" alt="image" src="https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Dashboard.png" />
 
 ## M Code
 
-The following illustrative M code documents the core transformation logic for this project. It is a reconstructed example, not an export of the final workbook's Applied Steps. It assumes the Movie Data, Genres, Directors and Actors queries have already been imported with headers.
+The following illustrative M code documents the core transformation logic for this project.
 
 ```powerquery
 let
-    Source = #"Movie Data",
-    MergedGenre = Table.NestedJoin(Source, {"Genre_First_ID"}, Genres, {"ID"}, "GenreLookup", JoinKind.LeftOuter),
-    ExpandedGenre = Table.ExpandTableColumn(MergedGenre, "GenreLookup", {"Genre"}, {"Genre_First"}),
-    MergedDirector = Table.NestedJoin(ExpandedGenre, {"Director_First_ID"}, Directors, {"ID"}, "DirectorLookup", JoinKind.LeftOuter),
-    ExpandedDirector = Table.ExpandTableColumn(MergedDirector, "DirectorLookup", {"Director"}, {"Director"}),
-    MergedActor = Table.NestedJoin(ExpandedDirector, {"Cast_First_ID"}, Actors, {"ID"}, "ActorLookup", JoinKind.LeftOuter),
-    ExpandedActor = Table.ExpandTableColumn(MergedActor, "ActorLookup", {"Actor"}, {"Actor_First"}),
-    ChangedType = Table.TransformColumnTypes(ExpandedActor, {{"Release Date", type date}, {"Budget ($)", type number}, {"Box Office Revenue ($)", type number}}),
-    AddedROI = Table.AddColumn(ChangedType, "ROI", each
-        if [#"Budget ($)"] = null or [#"Budget ($)"] = 0 then null
-        else ([#"Box Office Revenue ($)"] - [#"Budget ($)"]) / [#"Budget ($)"], Percentage.Type)
+    Source = Excel.Workbook(File.Contents("C:\Users\aktri\Downloads\Movies_Data_Homework.xlsx"), null, true),
+    #"Movie Data_Sheet" = Source{[Item="Movie Data",Kind="Sheet"]}[Data],
+    #"Promoted Headers" = Table.PromoteHeaders(#"Movie Data_Sheet", [PromoteAllScalars=true]),
+    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Movie Title", type text}, {"Release Date", type date}, {"Wikipedia URL", type text}, {"Genre_First_ID", Int64.Type}, {"Genre_Second_ID", Int64.Type}, {"Director_First_ID", Int64.Type}, {"Cast_First_ID", Int64.Type}, {"Cast_Second_ID", Int64.Type}, {"Cast_Third_ID", Int64.Type}, {"Cast_Fourth_ID", Int64.Type}, {"Cast_Fifth_ID", Int64.Type}, {"Budget ($)", Int64.Type}, {"Box Office Revenue ($)", type number}, {"Column14", type any}, {"Column15", type any}, {"Column16", type any}, {"Column17", type any}, {"Column18", type any}, {"Column19", type any}, {"Column20", type any}, {"Column21", type any}}),
+    #"Merged Queries" = Table.NestedJoin(#"Changed Type", {"Genre_First_ID"}, Genres, {"ID"}, "Genres", JoinKind.LeftOuter),
+    #"Expanded Genres" = Table.ExpandTableColumn(#"Merged Queries", "Genres", {"Genre"}, {"Genres.Genre"}),
+    #"Renamed Columns" = Table.RenameColumns(#"Expanded Genres",{{"Genres.Genre", "First Genre"}}),
+    #"Reordered Columns" = Table.ReorderColumns(#"Renamed Columns",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "First Genre", "Genre_Second_ID", "Director_First_ID", "Cast_First_ID", "Cast_Second_ID", "Cast_Third_ID", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)", "Column14", "Column15", "Column16", "Column17", "Column18", "Column19", "Column20", "Column21"}),
+    #"Removed Columns" = Table.RemoveColumns(#"Reordered Columns",{"Column14", "Column15", "Column16", "Column17", "Column18", "Column19", "Column20", "Column21"}),
+    #"Merged Queries1" = Table.NestedJoin(#"Removed Columns", {"Genre_Second_ID"}, Genres, {"ID"}, "Genres", JoinKind.LeftOuter),
+    #"Expanded Genres1" = Table.ExpandTableColumn(#"Merged Queries1", "Genres", {"Genre"}, {"Genres.Genre"}),
+    #"Renamed Columns1" = Table.RenameColumns(#"Expanded Genres1",{{"Genres.Genre", "Second Genre"}}),
+    #"Reordered Columns1" = Table.ReorderColumns(#"Renamed Columns1",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "First Genre", "Genre_Second_ID", "Second Genre", "Director_First_ID", "Cast_First_ID", "Cast_Second_ID", "Cast_Third_ID", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Renamed Columns2" = Table.RenameColumns(#"Reordered Columns1",{{"First Genre", "Genre_First"}, {"Second Genre", "Genre_Second"}}),
+    #"Merged Queries2" = Table.NestedJoin(#"Renamed Columns2", {"Director_First_ID"}, Directors, {"ID"}, "Directors", JoinKind.LeftOuter),
+    #"Expanded Directors" = Table.ExpandTableColumn(#"Merged Queries2", "Directors", {"Director"}, {"Directors.Director"}),
+    #"Renamed Columns3" = Table.RenameColumns(#"Expanded Directors",{{"Directors.Director", "Director"}}),
+    #"Reordered Columns2" = Table.ReorderColumns(#"Renamed Columns3",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "Cast_Second_ID", "Cast_Third_ID", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Merged Queries3" = Table.NestedJoin(#"Reordered Columns2", {"Cast_First_ID"}, Actors, {"ID"}, "Actors", JoinKind.LeftOuter),
+    #"Expanded Actors" = Table.ExpandTableColumn(#"Merged Queries3", "Actors", {"Actor"}, {"Actors.Actor"}),
+    #"Reordered Columns3" = Table.ReorderColumns(#"Expanded Actors",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "Actors.Actor", "Cast_Second_ID", "Cast_Third_ID", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Renamed Columns4" = Table.RenameColumns(#"Reordered Columns3",{{"Actors.Actor", "First_Actor"}}),
+    #"Merged Queries4" = Table.NestedJoin(#"Renamed Columns4", {"Cast_Second_ID"}, Actors, {"ID"}, "Actors", JoinKind.LeftOuter),
+    #"Expanded Actors1" = Table.ExpandTableColumn(#"Merged Queries4", "Actors", {"Actor"}, {"Actors.Actor"}),
+    #"Renamed Columns5" = Table.RenameColumns(#"Expanded Actors1",{{"Actors.Actor", "Second_Actor"}}),
+    #"Reordered Columns4" = Table.ReorderColumns(#"Renamed Columns5",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "First_Actor", "Cast_Second_ID", "Second_Actor", "Cast_Third_ID", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Merged Queries5" = Table.NestedJoin(#"Reordered Columns4", {"Cast_Third_ID"}, Actors, {"ID"}, "Actors", JoinKind.LeftOuter),
+    #"Expanded Actors2" = Table.ExpandTableColumn(#"Merged Queries5", "Actors", {"Actor"}, {"Actors.Actor"}),
+    #"Reordered Columns5" = Table.ReorderColumns(#"Expanded Actors2",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "First_Actor", "Cast_Second_ID", "Second_Actor", "Cast_Third_ID", "Actors.Actor", "Cast_Fourth_ID", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Renamed Columns6" = Table.RenameColumns(#"Reordered Columns5",{{"Actors.Actor", "Third_Actor"}}),
+    #"Merged Queries6" = Table.NestedJoin(#"Renamed Columns6", {"Cast_Fourth_ID"}, Actors, {"ID"}, "Actors", JoinKind.LeftOuter),
+    #"Expanded Actors3" = Table.ExpandTableColumn(#"Merged Queries6", "Actors", {"Actor"}, {"Actors.Actor"}),
+    #"Renamed Columns7" = Table.RenameColumns(#"Expanded Actors3",{{"Actors.Actor", "Fourth_Actor"}}),
+    #"Reordered Columns6" = Table.ReorderColumns(#"Renamed Columns7",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "First_Actor", "Cast_Second_ID", "Second_Actor", "Cast_Third_ID", "Third_Actor", "Cast_Fourth_ID", "Fourth_Actor", "Cast_Fifth_ID", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Merged Queries7" = Table.NestedJoin(#"Reordered Columns6", {"Cast_Fifth_ID"}, Actors, {"ID"}, "Actors", JoinKind.LeftOuter),
+    #"Expanded Actors4" = Table.ExpandTableColumn(#"Merged Queries7", "Actors", {"Actor"}, {"Actors.Actor"}),
+    #"Renamed Columns8" = Table.RenameColumns(#"Expanded Actors4",{{"Actors.Actor", "Fifth_Actor"}}),
+    #"Reordered Columns7" = Table.ReorderColumns(#"Renamed Columns8",{"Movie Title", "Release Date", "Wikipedia URL", "Genre_First_ID", "Genre_First", "Genre_Second_ID", "Genre_Second", "Director_First_ID", "Director", "Cast_First_ID", "First_Actor", "Cast_Second_ID", "Second_Actor", "Cast_Third_ID", "Third_Actor", "Cast_Fourth_ID", "Fourth_Actor", "Cast_Fifth_ID", "Fifth_Actor", "Budget ($)", "Box Office Revenue ($)"}),
+    #"Added Custom" = Table.AddColumn(#"Reordered Columns7", "ROI", each ([#"Box Office Revenue ($)"]-[#"Budget ($)"])/[#"Budget ($)"]),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Added Custom",{{"ROI", Percentage.Type}})
 in
-    AddedROI
+    #"Changed Type1"
 ```
 
 ## Key Findings
-
-Based on the all-period dashboard screenshot:
 
 | Category | Leading result | Metric |
 | --- | --- | ---: |
@@ -108,8 +138,4 @@ Based on the all-period dashboard screenshot:
 
 ## Limitations
 
-The rankings reflect historical aggregate box office revenue in the course dataset, not individual causal contributions or guaranteed future performance. High total revenue may reflect a larger number of movies. Box office revenue minus production budget is a simplified ROI proxy that excludes marketing, distribution and other costs; it does not represent Netflix streaming profitability. The dashboard displays summed ROI, which should not be interpreted as portfolio ROI. Before making production decisions, I would also analyze movie counts, average revenue, budget-weighted ROI, streaming engagement and current audience preferences.
-
----
-
-*Student portfolio project — Data Analytics | Excel & Power Query*
+The rankings reflect historical aggregate box office revenue in the course dataset, not individual causal contributions or guaranteed future performance. High total revenue may reflect a larger number of movies. Box office revenue minus production budget is a simplified ROI proxy that excludes marketing, distribution and other costs; it does not represent Netflix streaming profitability. Before making production decisions, I would also analyze movie counts, average revenue, budget-weighted ROI, streaming engagement and current audience preferences.
