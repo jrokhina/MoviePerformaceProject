@@ -29,7 +29,7 @@ This is an educational business case, not an official Netflix project.
 
 ## Data Source
 
-The course-provided dataset, `Movies_Data_Homework.xlsx`, contains four worksheets:
+The course-provided dataset, `Movies_Data_Raw.xlsx`, contains four worksheets:
 
 | Worksheet | Description |
 | --- | --- |
@@ -38,7 +38,7 @@ The course-provided dataset, `Movies_Data_Homework.xlsx`, contains four workshee
 | Directors | Director IDs and names |
 | Actors | Actor IDs and names |
 
-[Original movie dataset (course example)](https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Data_Raw.xlsx)
+[Original movie dataset (course example)](https://github.com/jrokhina/MoviePerformaceProject/raw/refs/heads/main/Movies_Data_Raw.xlsx))
 
 ## Tools
 
@@ -57,12 +57,13 @@ The course-provided dataset, `Movies_Data_Homework.xlsx`, contains four workshee
 
 **ROI = (Box Office Revenue - Budget) / Budget × 100%**
 
+[Final Query Results with the Dashboard](https://github.com/jrokhina/MoviePerformaceProject/raw/refs/heads/main/Movie_DataSet.xlsx)
+
 ## Dashboard
 
 The dashboard includes seasonal revenue trends, genre performance, top five actors and directors by total box office revenue, top five movies by ROI, and top five primary genres by revenue. A release-date timeline and genre slicer support interactive exploration.
 
 ![Netflix Movie Performance Dashboard](https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Dashboard.png)
-<img width="820" height="623" alt="image" src="https://github.com/jrokhina/MoviePerformaceProject/blob/main/Movies_Dashboard.png" />
 
 ## M Code
 
